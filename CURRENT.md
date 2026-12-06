@@ -1,7 +1,7 @@
 # CURRENT — OpsPilot execution tracker
 
 Roadmap: `docs/AI_ENGINEERING_MASTER_ROADMAP.md` (v1.0.0)  
-Updated: 2026-12-06\
+Updated: 2026-12-07\
 Target: 2027-01-01, flexible; suggested buffer through 2027-01-10.  
 Curriculum approval: 8/8 LOCKED. Execution: Module 1.1 DONE (learner-confirmed theory); Module 1.2 PENDING.
 
@@ -9,7 +9,7 @@ Curriculum approval: 8/8 LOCKED. Execution: Module 1.1 DONE (learner-confirmed t
 Phase 1 — LLM Fundamentals & Application Engineering (16.5h core)  
 Target release: OpsPilot V0  
 Active module: 1.2 Tokenization, inference and generation (2 hrs)\
-Mode: PAIR (default). Theory status: tokenizer concepts THEORY DONE; remaining 1.2 theory PENDING. Experiment 1: DONE with learner completion instruction and local verification. Implementation: standalone script IMPLEMENTED; supplemental comparisons/invariants VERIFIED by one-off local harness. Module 1.2 completion PENDING.
+Mode: PAIR (default). Theory status: tokenizer and sampling concepts THEORY DONE per learner handoffs; remaining 1.2 theory PENDING. Experiment 1: DONE. Experiment 2 Tasks 1–2: IMPLEMENTED and VERIFIED with 34 saved pytest cases; Tasks 3–8 PENDING. Module 1.2 completion PENDING.
 
 ## Phase 1 module tracker
 | Module | Status |
@@ -26,8 +26,8 @@ Mode: PAIR (default). Theory status: tokenizer concepts THEORY DONE; remaining 1
 ## Active module concept checklist (copied from approved roadmap)
 - [x] Token IDs, vocabulary and BPE tokenization
 - [x] Tokenization of text, code, numbers and multilingual inputs
-- [ ] Logits and softmax
-- [ ] Greedy decoding, temperature, top-k and top-p
+- [x] Logits and softmax — theory covered per 2026-12-07 handoff; Experiment 2 verification pending
+- [x] Greedy decoding, temperature, top-k and top-p — theory covered per 2026-12-07 handoff; Experiment 2 verification pending
 - [ ] Prefill vs autoregressive decoding
 - [ ] KV cache — computation vs memory tradeoff (previously studied; revision)
 - [ ] Context window and maximum output tokens
@@ -55,12 +55,16 @@ Additional doubts reported resolved: LM Head/logits/softmax, contextualized hidd
 Confirmed principles: direct provider SDK first; use existing post-trained models; select models using task-specific quality, latency and cost evaluations; no model training or self-hosted inference implementation in current scope.
 
 ## Scope boundaries
-- Active: Module 1.2; Experiment 1 tokenizer inspection DONE. Next theory: logits and softmax revision in ChatGPT. PAIR mode remains default; no automatic advancement to later implementation.
+- Active: Module 1.2 Experiment 2, synthetic sampling algorithm using standard-library math/random. Learner writes one function at a time after contract discussion; review before advancing. Experiment 1 remains DONE. No model inference/API calls or future-module scaffolding.
 - Required 1.2 experiments: tokenization DONE; small Python sampling algorithm and short vs long generation latency PENDING. Preserve the full inference lifecycle and all checklist requirements.
 - Phase 1 later (not active): direct SDK integration, prompting, structured outputs, tools, orchestration, evals and V0 release. Provider setup dependencies for live latency measurement must be explicitly tracked.
 - Out of Phase 1: RAG, LangGraph, MCP/A2A, durable workers, advanced security/caching and other later modules.
 
 ## Implementation handoff
+Experiment 2 handoff received 2026-12-07. Learner reports LM Head/vocabulary logits, stable softmax, greedy decoding, temperature, top-k, top-p, renormalization, cumulative categorical sampling and entropy theory covered. Proposed file: experiments/sampling.py; synthetic logits [4.0,3.5,2.0,1.0,-2.0] correspond to IDs 0–4 (has,is,was,failed,banana), not actual model output. Scope: stable softmax → greedy → temperature → top-k → top-p → manually weighted sampling with injected seeded RNG → combined pipeline → measured repeated trials. Save automated pytest tests for stated invariants and invalid inputs. No completion or test results claimed yet. Next theory after this experiment: prefill vs autoregressive decoding.
+
+Task 1 proposed contract: `softmax(logits: list[float]) -> list[float]`; non-empty finite logits only, ValueError for empty/non-finite values, preserve order and input, subtract maximum, exponentiate, sum using math.fsum, normalize. O(n) time and O(n) output/intermediate space. No masked infinities in this initial contract; later filters must preserve retained token IDs explicitly. Validation and arithmetic behavior to be reviewed with learner code.
+
 Module 1.2 Experiment 1 handoff received on 2026-12-06. Learner reports theory coverage of token IDs/vocabulary, character/word/subword tokenization, BPE training/inference, byte-level BPE, Unicode/UTF-8, byte concatenation and multilingual/code/number tokenization. Practical verification completed below; learner explicitly requested marking the exercise finished and preparing the handoff.
 
 Scope: standalone tiktoken experiment (handoff prefers `experiments/tokenization.py`), named encoding, byte/token inspection, all specified categories including whitespace/case variants, empty input and six stated invariants. Record actual results and installed versions; require explicit learner completion approval. No BPE implementation, sampling, API calls, application scaffolding or deployment. Work stays in PAIR; learner writes files unless explicitly delegated. Next theory after this experiment: logits/softmax revision.
@@ -114,11 +118,18 @@ Files created/modified during the exercise: .gitignore, pyproject.toml, uv.lock,
 - 2026-12-06 inspection: `git status --short --branch` shows `main...origin/main` with existing CURRENT.md modifications; preserved those changes while updating this tracker. Repository still contains only project documentation and learning guides. No tests run; environment and cloud access remain unverified. No theory blockers reported.
 
 ## Next action
-Return completion handoff to ChatGPT and begin Module 1.2 logits/softmax theory revision. Await next bounded implementation handoff; do not mark Module 1.2 DONE or start future-module code. Supplemental comparisons/invariants were one-off checks; a persisted regression suite remains a documented limitation.
+Return to PAIR and explain greedy implementation/shared validator and tests. Next: discuss Task 3 temperature scaling contract, finite non-negative temperature validation and temperature-zero greedy path in the eventual combined pipeline before learner implementation. No temperature/filtering/sampling code implemented. Experiment 2 and Module 1.2 remain pending completion.
 
 ## Session log
 | Date | Module | Work / evidence | Next action |
 |---|---|---|---|
+| 2026-12-07 | 1.2 / Experiment 2 / Task 2 | User delegated greedy implementation. Added greedy_decode with explicit index scan and strict > comparison for lowest-index ties; O(n) time/O(1) extra space. Extracted existing validation to _validate_logits shared with softmax; no duplicate contract logic. Extended tests for middle/last/negative/singleton/tied maxima, no mutation/stdout and shared invalid-input cases. `.venv/bin/python -m pytest tests/test_sampling.py -q`: 34 passed in 0.03s; direct synthetic example selects ID 0, [1,4,4] selects ID 1; git diff --check passed. Updated tracker and returned to PAIR | Discuss temperature contract next; Tasks 3–8 pending |
+| 2026-12-07 | 1.2 / Experiment 2 / Task 1 saved tests | User delegated corrections and saved tests. Return was already dedented on inspection; preserved fix. Cleaned formatting, typed probability list, accurate fsum comment and display naming. Added tests/test_sampling.py covering normalization/cardinality/order, no input mutation or stdout, large logits, shifts, singleton/ties/extreme gap, mixed int/float, empty/non-finite/unsupported inputs. `.venv/bin/python -m pytest tests/test_sampling.py -q`: 17 passed in 0.02s. Script prints all three expected probabilities; git diff --check passed. Task 1 IMPLEMENTED/VERIFIED, remaining sampling tasks pending. Returned to PAIR | Explain tests/capsys, then discuss greedy contract |
+| 2026-12-07 | 1.2 / Experiment 2 / Task 1 correction review | Reviewed learner changes and ran script plus runpy inspection. Prior contract/purity changes are present, but return is inside normalization loop: [1000,1001,1002] returns [0.09003057317038046], length 1 instead of 3 and sum 0.09003057317038046. Task 1 remains REVISION. No tests directory or saved suite; source unchanged | Learner dedents return, reruns, then adds saved pytest coverage |
+| 2026-12-07 | 1.2 / Experiment 2 / Task 1 recheck | Current script returns probabilities. Ran script and one-off assertion harness: large-logit output [0.09003057317038046,0.24472847105479764,0.6652409557748218]; normalization, probability bounds, shift invariance, input preservation, singleton, ties, extreme gap and invalid empty/non-finite/bool/string inputs passed. Mixed Decimal/float still raises TypeError during subtraction despite acceptance. Confirmed module-load demo output and printing inside softmax; sum/math.fsum, naming and NaN message corrections pending. No saved pytest suite run; source unchanged | Learner fixes remaining contract/purity issues; then saved tests |
+| 2026-12-07 | 1.2 / Experiment 2 / Task 1 review | Inspected learner softmax and ran `.venv/bin/python experiments/sampling.py`: printed stable probabilities [0.09003057317038046,0.24472847105479764,0.6652409557748218] for [1000,1001,1002]. One-off runpy harness checked ordinary/large inputs, empty, NaN, infinity, bool, string and mixed Decimal/float. Valid calls return None (missing return); empty/non-finite/type guards reject supplied cases; accepted Decimal mixed with float fails subtraction. Input preserved in exercised valid cases. Import executes demo; uses sum instead of math.fsum. Task 1 REVISION; no pytest suite exists/run; no source edits made | Learner applies focused return/purity/type/numeric/demo fixes, then review and saved tests |
+| 2026-12-07 | 1.2 / Experiment 2 / Starter | User delegated file creation only. Added experiments/sampling.py with math import, typed softmax signature, contract docstring and explicit NotImplementedError. No algorithm implemented. Python syntax check passed; no functional tests run. Updated tracker; returned to PAIR | Learner reads approach, then implements stable softmax |
+| 2026-12-07 | 1.2 / Experiment 2 / Task 1 | Read sampling handoff, AGENTS.md, tracker and relevant roadmap; inspected files and manifest. Git clean on main, ahead of origin/main by one commit (53df55c tokenization experiment); no push performed. Python 3.13.3, pytest 9.2.0, isolated environment verified. No sampling.py or tests exist. Recorded theory handoff and proposed softmax contract; tracker-only edit, no tests run | Learner implements stable softmax, then review and saved invariant tests |
 | 2026-12-06 | 1.2 / Experiment 1 / Final verification | Learner requested finished status and handoff. Re-ran eight saved examples and supplemental comparisons/invariants for 13 total inputs; all assertions passed. Recorded measured counts, case/space IDs, observations and reproducibility limitation (no persisted harness/pytest suite). Experiment 1 DONE; Module 1.2 remains PENDING. Updated tracker only | ChatGPT logits/softmax revision; next bounded handoff |
 | 2026-12-06 | 1.2 / Experiment 1 / Documentation | User delegated a top-of-file explanation of the exercise. Added module docstring to experiments/tokenization.py covering text length vs token usage, content/encoding dependence, determinism, byte boundaries, round trips and context/cost implications. Clarified that counts vary rather than being arbitrary. Documentation-only edit; Python syntax parsed successfully; no new runtime verification claimed | Continue pending JSON, whitespace/case comparisons and invariant checks |
 | 2026-12-04 | 1.1 | Tracker initialized; curriculum locked, execution not started | Begin theory revision |
